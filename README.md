@@ -33,6 +33,7 @@ Deploy the contents of `dist/` to a static hosting service. Routing uses hashes,
 - **Start simulation:** one button on the Overview runs the whole process by itself: payments arrive, are screened, reviewed and decided. Pause, step, change speed, export the result or remove the run. A run survives a reload (it comes back paused).
 - Rules and a trained risk model side by side, with the reasons for each result.
 - Payment batches from real award data with simulated errors, a live USAspending fetch, and CSV/JSON import.
+- **Dashboard** that changes with your role: where every payment stands, what to review first, why payments are held, and what reviews found. Every number opens the payments behind it.
 - Review workbench with separate analyst and approver personas. The Auditor persona is read-only.
 - Versioned policy thresholds, audit log, benchmark, economic impact scenario and exports.
 - Everything is saved in this browser's localStorage, up to 12,000 payments.

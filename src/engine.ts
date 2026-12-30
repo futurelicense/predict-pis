@@ -33,6 +33,16 @@ function reason(id: string, r: Result, p: Payment, link?: string): string {
   }
 }
 export const controlsOf = (p: Payment): ControlResult[] => p.assessment ? CONTROLS.map(([id, name], i) => { const result = RESULT[p.assessment!.codes[i]] ?? 'Not applicable'; return { id, name, result, reason: reason(id, result, p, p.assessment!.link) }; }) : [];
+/** The main reason a payment is held, most serious first, so that each held payment is counted once. */
+const REASONS: [string, 'F' | 'U', string][] = [['C11', 'F', 'Sanctions name match'], ['C02', 'F', 'Exact duplicate'], ['C04', 'F', 'Eligibility problem'], ['C03', 'F', 'Over the authorized amount'], ['C09', 'F', 'Looks like an earlier bill'], ['C10', 'F', 'Split bill'], ['C01', 'U', 'Missing evidence'], ['C05', 'U', 'Out-of-date evidence'], ['C08', 'U', 'Tax documents missing'], ['C06', 'F', 'New payment destination'], ['C07', 'F', 'Unusual amount']];
+export const isHeld = (p: Payment) => p.status === 'Review required' || p.status === 'Verification required' || p.status === 'In review';
+export function whyHeld(p: Payment): { label: string; detail: string } | undefined {
+  if (!p.assessment || p.status === 'Routine') return undefined;
+  const hit = REASONS.find(([id, code]) => p.assessment!.codes[CONTROLS.findIndex(c => c[0] === id)] === code);
+  if (hit) return { label: hit[2], detail: controlsOf(p).find(c => c.id === hit[0])!.reason };
+  const up = p.assessment.drivers.filter(d => d[1] > 0).slice(0, 2).map(d => FEATURES[d[0]].toLowerCase());
+  return { label: 'Model risk alone', detail: up.length ? `The model points to: ${up.join(', ')}.` : 'The model rates this payment as risky.' };
+}
 export const flagged = (p: Payment, ids: string[]) => !!p.assessment && ids.some(id => p.assessment!.codes[CONTROLS.findIndex(c => c[0] === id)] === 'F');
 
 export function screen(payments: Payment[], policy: Policy, ids?: Set<string>): Payment[] {
