@@ -56,3 +56,9 @@ export function load(): { db: DB; recovered?: string } {
   return { db: initialDB() };
 }
 export function save(db: DB): boolean { try { localStorage.setItem(STORAGE_KEY, serialize(db)); return true; } catch { return false; } }
+
+/** Who is using the demo. This is not authentication: there is no server to check anything against. */
+export type Session = { name: string; role: string; since: string };
+const SESSION_KEY = 'predict-pi-session';
+export function loadSession(): Session | null { try { const s = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null'); return s && typeof s.name === 'string' && s.name && typeof s.role === 'string' ? s : null; } catch { return null; } }
+export function saveSession(s: Session | null) { try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch { /* the session then lasts until the page closes */ } }

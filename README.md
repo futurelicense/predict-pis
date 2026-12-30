@@ -28,6 +28,8 @@ Deploy the contents of `dist/` to a static hosting service. Routing uses hashes,
 
 ## Features
 
+- **Landing page** that runs four example payments through the real checks. The example payees are fictional.
+- **Sign-in page** for choosing a name and role. There is no password: with no server, one would protect nothing.
 - **Start simulation:** one button on the Overview runs the whole process by itself: payments arrive, are screened, reviewed and decided. Pause, step, change speed, export the result or remove the run. A run survives a reload (it comes back paused).
 - Rules and a trained risk model side by side, with the reasons for each result.
 - Payment batches from real award data with simulated errors, a live USAspending fetch, and CSV/JSON import.
@@ -58,10 +60,10 @@ Gradient-boosted trees, trained offline and run in the browser (`ml/`, model car
 
 ## Suggested demo
 
-1. Overview: press **Start simulation**. Try 2× or 5×.
+1. Home page: press **Watch it run**, sign in, and the simulation starts. Try 2× or 5×.
 2. Open a case from the live activity list and read its reasons.
 3. Research lab: read the held-out result, then run your own benchmark.
-4. Settings: switch persona to try the manual review steps.
+4. Settings: switch role to try the manual review steps.
 
 ## Input contract
 

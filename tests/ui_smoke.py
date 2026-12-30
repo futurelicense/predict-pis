@@ -1,23 +1,39 @@
 """Drives a served build in a real browser: npm run build && npm run preview, then python tests/ui_smoke.py
-Run some parts only by naming them: python tests/ui_smoke.py simulation manual limits mobile (live: awards names).
+Run some parts only by naming them: python tests/ui_smoke.py entry simulation manual limits mobile (live: awards names).
 Needs Python playwright and Chrome or Chromium (CHROMIUM_PATH). Screenshots go to SHOTS if set."""
 import json, os, sys
 from playwright.sync_api import sync_playwright
 URL = os.getenv('PREDICT_PI_URL', 'http://127.0.0.1:4173/')
 SHOTS = os.getenv('SHOTS')
-ROUTES = ['overview', 'simulation', 'batches', 'payments', 'review', 'controls', 'research', 'impact', 'audit', 'settings', 'home', 'framework', 'resources']
+ROUTES = ['overview', 'simulation', 'batches', 'payments', 'review', 'controls', 'research', 'impact', 'audit', 'settings', 'home', 'framework', 'resources', 'login']
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH', '/usr/bin/google-chrome'), headless=True)
     errors = []
-    def new(width=1440, height=1000):
+    def new(width=1440, height=1000, signed_in=True):
         page = browser.new_context(viewport={'width': width, 'height': height}, accept_downloads=True).new_page()
-        page.set_default_timeout(10000); page.on('pageerror', lambda e: errors.append(str(e))); page.goto(URL); return page
+        page.set_default_timeout(10000); page.on('pageerror', lambda e: errors.append(str(e))); page.goto(URL)
+        if signed_in: page.goto(URL + '#overview'); page.get_by_label('Your name').fill('Test User'); page.get_by_role('button', name='Sign in', exact=True).click(); page.get_by_role('heading', name='Payment integrity overview').wait_for()
+        return page
     def shot(page, name, full=True):
         if SHOTS: page.screenshot(path=f'{SHOTS}/{name}.png', full_page=full)
     button = lambda page, name, **k: page.get_by_role('button', name=name, **k)
     stored = lambda page: json.loads(page.evaluate("localStorage.getItem('predict-pi-v2')"))
 
-    parts = sys.argv[1:] or ['simulation', 'manual', 'limits', 'mobile']
+    parts = sys.argv[1:] or ['entry', 'simulation', 'manual', 'limits', 'mobile']
+    # Landing page, examples, sign in, sign out, and the direct route into a simulation.
+    if 'entry' in parts:
+        page = new(signed_in=False); page.get_by_role('heading', name='Catch improper payments before the money leaves.').wait_for(); page.wait_for_timeout(500); shot(page, 'landing')
+        for label, expected in [('Billed twice', 'Held for a person'), ('Split bill', 'Held for a person'), ('No paperwork', 'Held until the evidence'), ('Ordinary bill', 'Cleared for normal')]:
+            button(page, label).click(); page.locator('.verdict').filter(has_text=expected).wait_for(); print(label, '|', page.locator('.voucher-checks').inner_text().replace('\n', ' / '), '|', page.locator('.verdict').inner_text().replace('\n', ' '))
+        page.goto(URL + '#audit'); page.get_by_role('heading', name='Sign in to the demo').wait_for(); shot(page, 'login')
+        assert page.evaluate("document.activeElement.tagName") != 'INPUT'; button(page, 'Sign in', exact=True).click(); page.get_by_text('Enter a name to continue.').wait_for()
+        page.get_by_label('Your name').fill('Ada Obi'); page.get_by_label('Approver').check(); page.keyboard.press('Enter')
+        page.get_by_role('heading', name='Audit & reports').wait_for(); page.get_by_text('Ada Obi opened the demo as Approver').wait_for(); page.reload(); page.get_by_role('heading', name='Audit & reports').wait_for()
+        button(page, 'Sign out').click(); page.get_by_role('heading', name='Catch improper').wait_for(); page.goto(URL + '#payments'); page.get_by_role('heading', name='Sign in to the demo').wait_for()
+        button(page, 'Back to home').click(); button(page, 'Watch it run').first.click(); page.get_by_label('Your name').fill('Ada Obi'); page.get_by_label('Risk analyst').check(); button(page, 'Sign in', exact=True).click()
+        page.get_by_role('heading', name='Automatic run').wait_for(); page.get_by_text('Running').first.wait_for()
+        page = new(390, 844, False); page.wait_for_timeout(500); shot(page, 'landing-mobile'); page.goto(URL + '#login'); page.wait_for_timeout(200); shot(page, 'login-mobile')
+
     # Simulation: start from the overview, pause, reload, resume, finish, remove.
     if 'simulation' in parts:
         page = new(); shot(page, 'overview')
