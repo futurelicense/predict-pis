@@ -93,3 +93,7 @@ Primary policy reference links are provided in the portal and PRD. All financial
 ## Verification
 
 `npm test` runs the unit tests, including a check that the browser model matches the Python one. `tests/ui_smoke.py` drives the built app in Chrome.
+
+## License
+
+Code and risk model: [Apache License 2.0](LICENSE). The files in `data/snapshots/` come from U.S. government sources (USAspending, OFAC, Federal Audit Clearinghouse) and are not covered by it.

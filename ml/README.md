@@ -1,5 +1,5 @@
 ---
-license: other
+license: apache-2.0
 library_name: custom
 pipeline_tag: tabular-classification
 tags: [tabular-classification, gradient-boosting, payment-integrity, simulated-labels]
@@ -8,7 +8,7 @@ tags: [tabular-classification, gradient-boosting, payment-integrity, simulated-l
 
 Ranks proposed public payments for human review. 200 gradient-boosted trees over 20 features, exported to `model.json` and run in the browser. It never approves, rejects or accuses.
 
-**License: not chosen yet.** Set one before publishing.
+License: Apache 2.0.
 
 ## Use
 
