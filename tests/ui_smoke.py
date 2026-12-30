@@ -1,50 +1,76 @@
-"""Run against a served dist build: python tests/ui_smoke.py"""
+"""Drives a served build in a real browser: npm run build && npm run preview, then python tests/ui_smoke.py
+Run some parts only by naming them: python tests/ui_smoke.py simulation manual limits mobile (live: awards names).
+Needs Python playwright and Chrome or Chromium (CHROMIUM_PATH). Screenshots go to SHOTS if set."""
+import json, os, sys
 from playwright.sync_api import sync_playwright
-from pathlib import Path
-import os
-url=os.getenv('PREDICT_PI_URL','http://127.0.0.1:4173/')
+URL = os.getenv('PREDICT_PI_URL', 'http://127.0.0.1:4173/')
+SHOTS = os.getenv('SHOTS')
+ROUTES = ['overview', 'simulation', 'batches', 'payments', 'review', 'controls', 'research', 'impact', 'audit', 'settings', 'home', 'framework', 'resources']
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
-    page=browser.new_page(viewport={'width':1440,'height':1050},accept_downloads=True)
-    errors=[]
-    page.on('pageerror',lambda x:errors.append(str(x)))
-    page.goto(url)
-    page.get_by_role('heading',name='Payment integrity overview').wait_for()
-    page.screenshot(path='/tmp/predict-dashboard.png',full_page=True)
-    page.get_by_role('button',name='New batch').click()
-    page.get_by_label('Record count (1–10,000)').fill('25')
-    page.get_by_role('button',name='Generate batch').click()
-    page.get_by_role('button',name='Screen all').click()
-    page.get_by_role('button',name='Review workbench').click()
-    page.locator('tbody tr').first.get_by_role('button').first.click()
-    page.get_by_label('Review rationale').fill('Synthetic evidence reviewed; recommend adjudication.')
-    page.get_by_role('button',name='Submit recommendation').click()
-    page.get_by_role('button',name='Change demo persona').last.click()
-    page.get_by_label('Current role').select_option('Approver')
-    page.get_by_role('button',name='Review workbench').click()
-    page.locator('tbody tr').first.get_by_role('button').first.click()
-    page.get_by_role('button',name='Record disposition').click()
-    page.get_by_text('Recorded outcome').wait_for()
-    page.get_by_role('button',name='Close payment assessment').click()
-    page.get_by_role('button',name='Research lab').click()
-    page.get_by_label('Test records').fill('500')
-    page.get_by_role('button',name='Run benchmark').click()
-    page.get_by_role('heading',name='Benchmark metrics').wait_for()
-    page.get_by_role('button',name='Impact simulator').click()
-    page.get_by_text('$250,000',exact=True).wait_for()
-    page.get_by_label('Institutional coverage').fill('60')
-    page.get_by_text('$330,000',exact=True).wait_for()
-    page.get_by_role('button',name='Audit & reports').click()
-    with page.expect_download() as d: page.get_by_role('button',name='Payment CSV').click()
-    assert d.value.suggested_filename.endswith('.csv')
-    page.get_by_role('button',name='Public portal').last.click()
-    page.get_by_role('heading',name='Predict risk. Prevent loss. Protect taxpayer funds.').wait_for()
-    page.screenshot(path='/tmp/predict-public.png',full_page=True)
-    page.set_viewport_size({'width':390,'height':844})
-    page.get_by_role('button',name='Open demo').click()
-    page.get_by_role('heading',name='Payment integrity overview').wait_for()
-    page.screenshot(path='/tmp/predict-mobile.png',full_page=True)
-    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth+2'), 'Mobile horizontal overflow'
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH', '/usr/bin/google-chrome'), headless=True)
+    errors = []
+    def new(width=1440, height=1000):
+        page = browser.new_context(viewport={'width': width, 'height': height}, accept_downloads=True).new_page()
+        page.set_default_timeout(10000); page.on('pageerror', lambda e: errors.append(str(e))); page.goto(URL); return page
+    def shot(page, name, full=True):
+        if SHOTS: page.screenshot(path=f'{SHOTS}/{name}.png', full_page=full)
+    button = lambda page, name, **k: page.get_by_role('button', name=name, **k)
+    stored = lambda page: json.loads(page.evaluate("localStorage.getItem('predict-pi-v2')"))
+
+    parts = sys.argv[1:] or ['simulation', 'manual', 'limits', 'mobile']
+    # Simulation: start from the overview, pause, reload, resume, finish, remove.
+    if 'simulation' in parts:
+        page = new(); shot(page, 'overview')
+        button(page, 'Start simulation').click(); page.get_by_role('heading', name='Automatic run').wait_for()
+        page.wait_for_timeout(3300); button(page, 'Pause').first.click(); page.wait_for_timeout(700); shot(page, 'sim-running')
+        before = stored(page); assert before['sim']['status'] == 'paused' and before['sim']['step'] >= 2, before['sim']['step']
+        page.reload(); page.get_by_text('Paused').first.wait_for(); assert len(stored(page)['payments']) == len(before['payments'])
+        button(page, 'Resume').first.click(); button(page, '5×').click()
+        button(page, 'Overview').click(); page.get_by_role('region', name='Simulation controls').wait_for(); shot(page, 'dock', False); button(page, 'Open', exact=True).click()
+        page.get_by_role('heading', name='Result', exact=True).wait_for(timeout=40000); page.wait_for_timeout(700); shot(page, 'sim-done')
+        with page.expect_download() as d: button(page, 'Export result').click()
+        result = json.load(open(d.value.path()))['results']; print('simulation', result); assert result['arrived'] == 500 and result['waiting'] == 0
+        assert len(stored(page)['payments']) == 620
+        button(page, 'Remove run records').click(); page.wait_for_timeout(700); assert len(stored(page)['payments']) == 120
+
+    # Manual flow, two personas.
+    if 'manual' in parts:
+        page = new(); button(page, 'New batch').click(); page.get_by_label('Record count (1–10,000)').fill('60')
+        for _ in range(2): button(page, 'Generate batch').click()
+        button(page, 'Screen all').click(); button(page, 'Review workbench').click()
+        page.locator('tbody tr').first.get_by_role('button').first.click(); shot(page, 'drawer', False)
+        assert page.evaluate("!!document.activeElement.closest('.drawer')"), 'focus did not move into the panel'
+        page.get_by_label('Review rationale').fill('Analyst rationale.'); button(page, 'Submit recommendation').click(); button(page, 'Change demo persona').last.click()
+        page.get_by_label('Current role').select_option('Approver'); button(page, 'Review workbench').click()
+        page.get_by_label('Search payments').fill('In review'); page.locator('tbody tr').first.get_by_role('button').first.click()
+        page.get_by_label('Review rationale').fill('Approver rationale.'); button(page, 'Record disposition').click(); page.get_by_text('Recorded outcome').wait_for()
+        page.get_by_text('Analyst rationale.').wait_for(); button(page, 'Close payment assessment').click()
+        button(page, 'Research lab').click(); shot(page, 'research-top'); button(page, 'Run benchmark').click(); page.get_by_role('heading', name='Benchmark metrics').wait_for(); shot(page, 'research')
+        button(page, 'Impact simulator').click(); page.get_by_text('$250,000', exact=True).wait_for()
+        button(page, 'Audit & reports').click()
+        with page.expect_download() as d: button(page, 'Payment CSV').click()
+        assert d.value.suggested_filename.endswith('.csv')
+
+    # Auditor is read-only; a large batch survives a reload; damaged data does not blank the page.
+    if 'limits' in parts:
+        page = new(); page.goto(URL + '#settings'); page.get_by_label('Current role').select_option('Auditor'); shot(page, 'settings')
+        page.goto(URL + '#overview'); assert button(page, 'Start simulation').is_disabled()
+        page = new(); page.goto(URL + '#batches'); page.get_by_label('Record count (1–10,000)').fill('10000'); button(page, 'Generate batch').click(); button(page, 'Screen all').click()
+        page.get_by_text('Re-screen').first.wait_for(timeout=20000); page.wait_for_timeout(1500); page.reload(); page.goto(URL + '#overview'); page.get_by_text('10120 of 10120 screened').wait_for()
+        page.evaluate("window.addEventListener('pagehide',()=>localStorage.setItem('predict-pi-v2','{\"v\":2,\"payments\":3}'))"); page.reload(); page.get_by_text('could not be read').wait_for()
+
+    # No sideways overflow on a phone.
+    if 'mobile' in parts:
+        page = new(390, 844)
+        for r in ROUTES:
+            page.goto(URL + '#' + r); page.wait_for_timeout(80); assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'overflow on ' + r
+        page.goto(URL + '#overview'); button(page, 'Start simulation').click(); page.wait_for_timeout(2500); shot(page, 'sim-mobile'); assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+
+    # Real services.
+    if 'awards' in parts:
+        page = new(); page.goto(URL + '#batches'); button(page, 'Fetch from USAspending').click(); page.locator('.toast').filter(has_not_text='zzz').wait_for(timeout=65000); print(page.locator('.toast').inner_text()); assert page.get_by_text('Live from USAspending').count()
+    if 'names' in parts:
+        page = new(); page.goto(URL + '#payments'); page.locator('tbody tr').first.get_by_role('button').first.click(); button(page, 'Find similar payee names').click(); page.locator('.payee-context li, .bad, .payee-context p:has-text("No other payee")').first.wait_for(timeout=80000); print(page.locator('.drawer-header p').inner_text(), page.locator('.payee-context li').all_inner_texts()); shot(page, 'similar', False); assert not page.locator('.bad').count()
     assert not errors, errors
     browser.close()
-print('UI smoke test passed: batch, screening, review/approval, benchmark, impact, export, portal, mobile.')
+print('passed:', *parts)

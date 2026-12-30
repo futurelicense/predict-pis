@@ -28,49 +28,63 @@ Deploy the contents of `dist/` to a static hosting service. Routing uses hashes,
 
 ## Features
 
-- Public portal, methodology page, reference resources and launchable workspace.
-- Dashboard with payment value, coverage, open review exposure, and simulated prevented amount.
-- Synthetic batch generator (1–10,000 records), CSV/JSON import, validations, idempotent IDs and batch screening.
-- Searchable and filterable payment register and exception workbench.
-- Evidence-linked risk score, eight controls, mandatory unknown-evidence routing, and human review recommendation.
-- Separate analyst and approver demo personas. Simulated disposition, amount correction and recorded local audit events. No actual payment execution.
-- Administrator policy configuration, publish/rollback-as-new-version and historical configuration export.
-- Synthetic benchmark comparing exact controls to broader hybrid controls, with confusion matrix, precision, recall and false-positive rate.
-- Interactive economic impact scenario and exports.
-- CSV/JSON reports, browser-local persistence, responsive layout and reset.
+- **Start simulation:** one button on the Overview runs the whole process by itself: payments arrive, are screened, reviewed and decided. Pause, step, change speed, export the result or remove the run. A run survives a reload (it comes back paused).
+- Rules and a trained risk model side by side, with the reasons for each result.
+- Payment batches from real award data with simulated errors, a live USAspending fetch, and CSV/JSON import.
+- Review workbench with separate analyst and approver personas. The Auditor persona is read-only.
+- Versioned policy thresholds, audit log, benchmark, economic impact scenario and exports.
+- Everything is saved in this browser's localStorage, up to 12,000 payments.
+
+## Data
+
+| Source | Used for | How |
+|---|---|---|
+| USAspending API | Real payees, amounts, dates, awards and agencies | Sample of 11,130 transactions, 2024 and 2025; optional live fetch |
+| OFAC sanctions list | Name check on payees (organizations only) | Bundled copy, refresh with `npm run data:lists` |
+| Federal Audit Clearinghouse | Prior audit findings, shown to reviewers only | Bundled copy |
+
+Invoice numbers, authorizations, evidence states and **every error are simulated**. No public source labels single payments as improper. Nothing here is a statement about the organizations named.
+
+## Risk model
+
+Gradient-boosted trees, trained offline and run in the browser (`ml/`, model card in `ml/README.md`). Test on July to December 2025, a period not used in training: 3,212 payments, 208 with injected errors, both methods reviewing 128 payments.
+
+| Method | Reviews that found an error | Errors found |
+|---|---|---|
+| Basic rules (duplicate, amount, eligibility) | 38.3% | 23.6% |
+| Trained model | 89.1% | 54.8% |
+
+"Find similar payee names" runs `all-MiniLM-L6-v2` from Hugging Face in the browser, on request. It is not in the score: it matched altered names 95.4% of the time, against 98.2% for the built-in text comparison.
 
 ## Suggested demo
 
-1. Open Overview; seeded sample has 120 screened proposals.
-2. Open Payment batches, generate 250 proposals and select Screen all.
-3. Open Review workbench; inspect an exception and enter a rationale as Risk analyst.
-4. Submit recommendation; in Settings change persona to Approver.
-5. Reopen the submitted case and record a supported simulated disposition.
-6. Open Control library (switch to Administrator to publish changes), then Research lab to run a seeded benchmark, and Impact simulator to vary assumptions.
-7. Export a payment report or audit JSON, then open Public portal.
+1. Overview: press **Start simulation**. Try 2× or 5×.
+2. Open a case from the live activity list and read its reasons.
+3. Research lab: read the held-out result, then run your own benchmark.
+4. Settings: switch persona to try the manual review steps.
 
 ## Input contract
 
-Download the CSV template from Payment batches. JSON import expects an array of objects with the same keys. Amounts in imports are **USD**, converted internally to integer cents. Use only fictional IDs and tokenized payees/invoices. Supported programs: Vendor payments, Public grants, Institutional awards. Evidence states: Verified, Missing, Stale, Unavailable, Ineligible. Boolean fields: true/false.
+Download the CSV template from Payment batches. JSON import expects an array of objects with the same keys. Amounts are **USD**. Use only fictional IDs and `PAYEE-` / `INV-` tokens. Programs: Vendor payments, Public grants, Institutional awards. Evidence: Verified, Missing, Stale, Unavailable, Ineligible. Booleans: true/false in any case.
 
-```json
-[
-  {"id":"DEMO-01","program":"Vendor payments","payee":"PAYEE-101","invoice":"INV-101","amount":12500,"authorized":12000,"date":"2026-12-30","evidence":"Verified","changed":false,"tax":true,"anomaly":false}
-]
+## Code
+
+- `src/generator.ts` draws payments and injects errors; `src/features.ts` computes what the rules and model see; `src/model.ts` runs the model.
+- `src/engine.ts` rules, screening, benchmark, import and export; `src/simulation.ts` the automatic run; `src/store.ts` localStorage.
+- `src/main.tsx`, `src/Simulation.tsx`, `src/ui.tsx` screens.
+
+Rebuild the data and model:
+
+```bash
+npm run data        # downloads the samples (a few minutes; resumes if interrupted)
+npm run features    # labelled training files
+python ml/train.py  # needs numpy and scikit-learn; writes ml/model.json and ml/metrics.json
+npm test && npm run build && npm run standalone
 ```
-
-## Architecture
-
-- `src/engine.ts`: typed contracts, synthetic fixtures, rule-based screening, CSV parser, benchmark and economic scenario functions.
-- `src/main.tsx`: React screens, state transitions, local storage, review and policy workflows.
-- `src/styles.css`: responsive visual design.
-- `tests/engine.test.ts`: six unit tests; run `npm test` with Node 22.18+ or Node 24.
-- `tests/ui_smoke.py`: optional Playwright smoke test (Python playwright and Chromium required), using a served build or self-contained preview. Set `CHROMIUM_PATH` and `PREDICT_PI_URL` as needed.
-- `PRD.md`: full reference product requirements.
 
 ## Limitations and next steps
 
-This is a **frontend-only synthetic-data research demonstration**. It is not affiliated with or endorsed by the U.S. government. The weighted screening is not a trained or calibrated predictive ML model, and benchmark results are artificial. No live Treasury, banking, IRS or identity integrations exist. No real funds are moved or actual savings established. Browser-local role switching is not authentication; state and history can be edited in the browser and are not a secure immutable audit system. The public demo does not establish national importance, originality or USCIS eligibility by itself.
+This is a **frontend-only research demonstration**. It is not affiliated with or endorsed by the U.S. government. The benchmark uses simulated errors, and the model learned from the same kinds of error it is tested on, so real results would be lower. The automated approver in a simulation knows the injected answers. No funds move and no real savings are shown. Switching persona is not authentication, and the browser log is not a tamper-proof audit record. The demo does not by itself establish national importance, originality or USCIS eligibility.
 
 A backend is required for real tenant authorization, approved source adapters, persistent evidence and immutable audit records, per-program policies, production access management, security and privacy review, external reconciliation, and independently validated risk models. Do not enter real taxpayer information, payment credentials, personal data or confidential records.
 
@@ -78,4 +92,4 @@ Primary policy reference links are provided in the portal and PRD. All financial
 
 ## Verification
 
-The production build and engine unit suite were tested in the development environment. The optional browser smoke test covers batch generation, screening, analyst/approver flow, benchmark, impact calculation, export, public portal and mobile layout.
+`npm test` runs the unit tests, including a check that the browser model matches the Python one. `tests/ui_smoke.py` drives the built app in Chrome.

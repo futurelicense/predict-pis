@@ -1,0 +1,254 @@
+{
+ "model": {
+  "type": "Histogram gradient boosting (scikit-learn)",
+  "params": {
+   "max_leaf_nodes": 31,
+   "learning_rate": 0.05,
+   "max_iter": 200
+  },
+  "trees": 200,
+  "threshold": 0.7416916722350476
+ },
+ "rows": {
+  "train": 45576,
+  "validation": 4308
+ },
+ "test": {
+  "payments": 3212,
+  "improper": 208,
+  "prevalence": 0.0647571606475716,
+  "rules": {
+   "reviews": 128,
+   "precision": 0.3828125,
+   "recall": 0.23557692307692307,
+   "improper_value_share": 0.09183885105900323
+  },
+  "model_same_reviews": {
+   "reviews": 128,
+   "precision": 0.890625,
+   "recall": 0.5480769230769231,
+   "improper_value_share": 0.6637618603167417
+  },
+  "rules_points_pr_auc": 0.2425072631512865,
+  "model_pr_auc": 0.8130314444881829,
+  "top_2pct": {
+   "points": {
+    "reviews": 64,
+    "precision": 0.328125,
+    "recall": 0.10096153846153846
+   },
+   "model": {
+    "reviews": 64,
+    "precision": 0.984375,
+    "recall": 0.30288461538461536
+   }
+  },
+  "top_5pct": {
+   "points": {
+    "reviews": 160,
+    "precision": 0.2875,
+    "recall": 0.22115384615384615
+   },
+   "model": {
+    "reviews": 160,
+    "precision": 0.80625,
+    "recall": 0.6201923076923077
+   }
+  },
+  "top_10pct": {
+   "points": {
+    "reviews": 321,
+    "precision": 0.2585669781931464,
+    "recall": 0.39903846153846156
+   },
+   "model": {
+    "reviews": 321,
+    "precision": 0.5545171339563862,
+    "recall": 0.8557692307692307
+   }
+  }
+ },
+ "recall_gain_95ci": [
+  0.24763634617846625,
+  0.3842206477732793
+ ],
+ "other_test_seeds": [
+  {
+   "rules": {
+    "reviews": 109,
+    "precision": 0.46788990825688076,
+    "recall": 0.2524752475247525,
+    "improper_value_share": 0.14788169533578313
+   },
+   "model": {
+    "reviews": 109,
+    "precision": 0.963302752293578,
+    "recall": 0.5198019801980198,
+    "improper_value_share": 0.7269876868037202
+   },
+   "model_pr_auc": 0.8272225789348828
+  },
+  {
+   "rules": {
+    "reviews": 125,
+    "precision": 0.456,
+    "recall": 0.2651162790697674,
+    "improper_value_share": 0.17110229786166006
+   },
+   "model": {
+    "reviews": 125,
+    "precision": 0.896,
+    "recall": 0.5209302325581395,
+    "improper_value_share": 0.7580521542160855
+   },
+   "model_pr_auc": 0.8139223069251331
+  },
+  {
+   "rules": {
+    "reviews": 141,
+    "precision": 0.44680851063829785,
+    "recall": 0.30434782608695654,
+    "improper_value_share": 0.09703714082783339
+   },
+   "model": {
+    "reviews": 141,
+    "precision": 0.8723404255319149,
+    "recall": 0.5942028985507246,
+    "improper_value_share": 0.8794982611486942
+   },
+   "model_pr_auc": 0.8396311658570202
+  },
+  {
+   "rules": {
+    "reviews": 118,
+    "precision": 0.4152542372881356,
+    "recall": 0.23222748815165878,
+    "improper_value_share": 0.16925947276755718
+   },
+   "model": {
+    "reviews": 118,
+    "precision": 0.8813559322033898,
+    "recall": 0.4928909952606635,
+    "improper_value_share": 0.5223587620886818
+   },
+   "model_pr_auc": 0.7807395241609937
+  }
+ ],
+ "at_threshold": {
+  "reviews": 114,
+  "precision": 0.9298245614035088,
+  "recall": 0.5096153846153846
+ },
+ "brier": 0.02594257763219793,
+ "brier_always_base_rate": 0.0605636707924362,
+ "first_time_payees": {
+  "payments": 1498,
+  "model_pr_auc": 0.8444225152459329,
+  "points_pr_auc": 0.22917488451264056
+ },
+ "logistic_regression_pr_auc": 0.5729126152315588,
+ "by_scenario": {
+  "Approved change order": {
+   "count": 51,
+   "rules": 1.0,
+   "model": 0.09803921568627451
+  },
+  "Billed over authorization": {
+   "count": 21,
+   "rules": 1.0,
+   "model": 0.9047619047619048
+  },
+  "Disguised duplicate": {
+   "count": 39,
+   "rules": 0.0,
+   "model": 0.8974358974358975
+  },
+  "Diverted payment": {
+   "count": 28,
+   "rules": 0.0,
+   "model": 0.2857142857142857
+  },
+  "Evidence gap": {
+   "count": 86,
+   "rules": 0.0,
+   "model": 0.0
+  },
+  "Exact duplicate": {
+   "count": 18,
+   "rules": 1.0,
+   "model": 0.7777777777777778
+  },
+  "False eligibility match": {
+   "count": 18,
+   "rules": 1.0,
+   "model": 0.2222222222222222
+  },
+  "Ineligible payee": {
+   "count": 10,
+   "rules": 1.0,
+   "model": 0.2
+  },
+  "Installments": {
+   "count": 146,
+   "rules": 0.0,
+   "model": 0.00684931506849315
+  },
+  "Legitimate account change": {
+   "count": 81,
+   "rules": 0.0,
+   "model": 0.012345679012345678
+  },
+  "Ordinary": {
+   "count": 2279,
+   "rules": 0.0,
+   "model": 0.0013163668275559457
+  },
+  "Recurring payment": {
+   "count": 295,
+   "rules": 0.0,
+   "model": 0.0
+  },
+  "Reissued invoice": {
+   "count": 38,
+   "rules": 0.0,
+   "model": 0.0
+  },
+  "Shared invoice": {
+   "count": 10,
+   "rules": 1.0,
+   "model": 0.0
+  },
+  "Split purchase": {
+   "count": 58,
+   "rules": 0.0,
+   "model": 0.5172413793103449
+  },
+  "Undetected overbilling": {
+   "count": 34,
+   "rules": 0.0,
+   "model": 0.17647058823529413
+  }
+ },
+ "permutation_importance": {
+  "Similar invoice number": 0.39779133365807423,
+  "Billed vs authorized": 0.20843953691109596,
+  "Payee name spelled differently": 0.15801464100619722,
+  "Just under an approval limit": 0.13673490349688522,
+  "Amount vs payee history": 0.09057501869218887,
+  "Payment destination changed": 0.0874703219465407,
+  "Days since similar payment": 0.06408058871829436,
+  "Eligibility exception": 0.04319176914579592,
+  "Amount": 0.03954727849768769,
+  "Same-payee payments within 3 days": 0.038297389305126495,
+  "Amount difference to similar payment": 0.03461199673545656,
+  "Round amount": 0.02777328362479925,
+  "Combined total passes the limit": 0.027181144167702453,
+  "Earlier payments to payee": 0.017024576370941458,
+  "Similar payee name": 0.012328172642457669,
+  "Evidence stale or unavailable": 0.0074905548103479935,
+  "Program": 0.0026797874508447395,
+  "Evidence missing": 0.000983263581376903,
+  "Tax documents missing": 1.4911535315076385e-05,
+  "Exact earlier match": 0.0
+ }
+}

@@ -1,6 +1,8 @@
 node_modules/
 dist/
-preview.html
 *.tsbuildinfo
 .DS_Store
 .env*
+data/raw/
+.cache/
+__pycache__/
