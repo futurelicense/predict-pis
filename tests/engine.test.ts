@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generate,screen,defaultPolicy,initialDB,parseCSV,columns,benchmark,impact,stats } from '../src/engine.ts';
+test('deterministic generator and initial state',()=>{assert.deepEqual(generate(10,23,'X'),generate(10,23,'X'));const db=initialDB();assert.equal(db.payments.length,120);assert.equal(stats(db.payments).screened,120)});
+test('mandatory missing evidence cannot clear, even under high thresholds',()=>{const [p]=generate(1,4,'X');p.evidence='Missing';const [result]=screen([p],{...defaultPolicy,review:90,high:99});assert.equal(result.status,'Verification required');assert.ok(result.assessment!.coverage<100)});
+test('amount mismatch and duplicate flags',()=>{const [p]=generate(1,123,'X');const p2={...p,id:'DUP',authorized:1};const out=screen([p,p2],defaultPolicy);assert.equal(out[0].assessment?.controls.find(x=>x.id==='C02')?.result,'Flag');assert.equal(out[1].assessment?.controls.find(x=>x.id==='C03')?.result,'Flag');assert.notEqual(out[1].status,'Routine')});
+test('rescreen preserves resolved cases',()=>{const [p]=generate(1,4,'X');p.status='Resolved';p.outcome='Legitimate';assert.deepEqual(screen([p],defaultPolicy)[0],p)});
+test('CSV validates repeated IDs and bad fields',()=>{const t=columns.join(',')+'\nDEMO-01,Vendor payments,PAYEE-1,INV-1,100,95,2026-12-30,Verified,false,true,false\nDEMO-01,Vendor payments,PAYEE-1,INV-1,100,95,2026-12-30,Verified,false,true,false';const result=parseCSV(t,'X',new Set());assert.equal(result.rows.length,1);assert.equal(result.errors.length,1);assert.equal(result.rows[0].amount,10000)});
+test('impact formula and benchmark reconciliation',()=>{assert.deepEqual(impact(10000000,40,50,20,150000),{gross:400000,net:250000});const b=benchmark(1000,1,defaultPolicy);assert.equal(b.hybrid.tp+b.hybrid.fp+b.hybrid.tn+b.hybrid.fn,1000);assert.equal(b.prevalence,b.hybrid.tp+b.hybrid.fn)});
